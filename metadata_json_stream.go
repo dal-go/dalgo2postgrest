@@ -15,7 +15,14 @@ import (
 func readMetadataToken(dec *jsontext.Decoder) (jsonv1.Token, error) {
 	token, err := dec.ReadToken()
 	if err != nil {
-		if errors.Is(err, io.ErrUnexpectedEOF) && len(bytes.TrimSpace(dec.UnreadBuffer())) > 0 {
+		// A separator can remain unread when the next property name is absent.
+		// Only an unfinished token (not a trailing comma plus whitespace) has
+		// the legacy Token unexpected-EOF diagnostic.
+		pending := bytes.TrimSpace(dec.UnreadBuffer())
+		if len(pending) > 0 && pending[0] == ',' {
+			pending = bytes.TrimSpace(pending[1:])
+		}
+		if errors.Is(err, io.ErrUnexpectedEOF) && len(pending) > 0 {
 			return nil, io.ErrUnexpectedEOF
 		}
 		return nil, metadataSyntaxError(dec, err)
