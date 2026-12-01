@@ -305,7 +305,7 @@ func validIdentifier(name string) bool {
 			}
 			continue
 		}
-		if !letter && !(c >= '0' && c <= '9') {
+		if !letter && (c < '0' || c > '9') {
 			return false
 		}
 	}
