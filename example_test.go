@@ -38,7 +38,11 @@ func ExampleNewDB() {
 	if err != nil {
 		panic(err)
 	}
-	defer db.(*dalgo2postgrest.Database).Close()
+	defer func() {
+		if err := db.(*dalgo2postgrest.Database).Close(); err != nil {
+			panic(err)
+		}
+	}()
 
 	query := dal.From(dal.NewRootCollectionRef("items", "")).NewQuery().
 		WhereField("qty", dal.GreaterOrEqual, 10).

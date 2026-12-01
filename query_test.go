@@ -613,9 +613,21 @@ func TestQueryPagination(t *testing.T) {
 	server := newTestDB(t, func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 		offset := 0
-		fmt.Sscanf(query.Get("offset"), "%d", &offset)
+		if value := query.Get("offset"); value != "" {
+			if _, err := fmt.Sscanf(value, "%d", &offset); err != nil {
+				t.Errorf("invalid fixture offset %q: %v", value, err)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+		}
 		limit := 0
-		fmt.Sscanf(query.Get("limit"), "%d", &limit)
+		if value := query.Get("limit"); value != "" {
+			if _, err := fmt.Sscanf(value, "%d", &limit); err != nil {
+				t.Errorf("invalid fixture limit %q: %v", value, err)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+		}
 		offsets = append(offsets, query.Get("offset")+"/"+query.Get("limit"))
 		end := offset + limit
 		if end > len(dataset) {
@@ -686,9 +698,21 @@ func TestRecordsetReaderPaginationAndColumns(t *testing.T) {
 		hits++
 		query := r.URL.Query()
 		offset := 0
-		fmt.Sscanf(query.Get("offset"), "%d", &offset)
+		if value := query.Get("offset"); value != "" {
+			if _, err := fmt.Sscanf(value, "%d", &offset); err != nil {
+				t.Errorf("invalid fixture offset %q: %v", value, err)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+		}
 		limit := 0
-		fmt.Sscanf(query.Get("limit"), "%d", &limit)
+		if value := query.Get("limit"); value != "" {
+			if _, err := fmt.Sscanf(value, "%d", &limit); err != nil {
+				t.Errorf("invalid fixture limit %q: %v", value, err)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+		}
 		end := offset + limit
 		if end > len(dataset) {
 			end = len(dataset)
