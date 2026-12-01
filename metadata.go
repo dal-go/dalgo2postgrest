@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/url"
@@ -60,8 +62,8 @@ func (p *orderedProperties) UnmarshalJSON(data []byte) error {
 		p.values = nil
 		return nil
 	}
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	token, err := decoder.Token()
+	decoder := jsontext.NewDecoder(bytes.NewReader(data), json.DefaultOptionsV1())
+	token, err := readMetadataToken(decoder)
 	if err != nil {
 		return err
 	}
@@ -70,8 +72,8 @@ func (p *orderedProperties) UnmarshalJSON(data []byte) error {
 	}
 	p.keys = nil
 	p.values = make(map[string]openAPIProperty)
-	for decoder.More() {
-		keyToken, err := decoder.Token()
+	for metadataHasMore(decoder) {
+		keyToken, err := readMetadataToken(decoder)
 		if err != nil {
 			return err
 		}
@@ -80,17 +82,17 @@ func (p *orderedProperties) UnmarshalJSON(data []byte) error {
 			return errors.New("postgrest: OpenAPI property name must be a string")
 		}
 		var raw json.RawMessage
-		if err = decoder.Decode(&raw); err != nil {
+		if err = decodeMetadataRaw(decoder, &raw); err != nil {
 			return err
 		}
 		var property openAPIProperty
-		if err = json.Unmarshal(raw, &property); err != nil {
+		if err = jsonv2.Unmarshal(raw, &property, json.DefaultOptionsV1()); err != nil {
 			return err
 		}
 		p.keys = append(p.keys, key)
 		p.values[key] = property
 	}
-	token, err = decoder.Token()
+	token, err = readMetadataToken(decoder)
 	if err != nil {
 		return err
 	}
@@ -302,7 +304,7 @@ func (d *Database) fetchOpenAPIDocument(ctx context.Context, op string) (*openAP
 		return nil, &MetadataError{Op: op, Reason: reason, Err: ErrMetadataUnavailable}
 	}
 	var document openAPIDocument
-	if err = json.Unmarshal(body, &document); err != nil {
+	if err = jsonv2.Unmarshal(body, &document, json.DefaultOptionsV1()); err != nil {
 		return nil, metadataUnavailable(op, "the root document is not valid OpenAPI JSON")
 	}
 	if document.Swagger == "" && document.OpenAPI == "" {
